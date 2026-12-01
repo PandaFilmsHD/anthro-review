@@ -219,7 +219,7 @@ const view=$("view");
 const MODES={
   quiz:["Quiz","Multiple choice. Tap an answer to check it."],
   cards:["Cards","Tap the card to flip. Hit Again and it comes back later."],
-  match:["Match","Tap a name or thing, then tap what it goes with."],
+  match:["Match","Names only, like the exam. Tap a person, then tap what they did."],
   time:["Timeline","Tap the oldest one first, then the next, and so on."],
   map:["Map","Tap the dot for the place named. Switch on labels to study first."],
   type:["Type it","Type the answer from memory. Small typos are fine."],
@@ -305,7 +305,8 @@ function cShow(){
 /* ---------- MATCH ---------- */
 let mset=[],mpick=null,mdone=0,mmiss=0;
 function match(){
-  let pool=PAIRS.filter(inCh);if(pool.length<5)pool=PAIRS;mset=shuffle(pool).slice(0,5).map(p=>p.slice(1));mpick=null;mdone=0;mmiss=0;
+  const isP=p=>PEOPLE.has(p[1]);let pool=PAIRS.filter(p=>isP(p)&&inCh(p));if(pool.length<5)pool=PAIRS.filter(isP);
+  const seen=new Set();mset=[];for(const p of shuffle(pool)){const n=PALIAS[p[1]]||p[1];if(seen.has(n))continue;seen.add(n);mset.push(p.slice(1));if(mset.length==5)break;}mpick=null;mdone=0;mmiss=0;
   view.innerHTML=`<div class="bar"><span>Matched <b id="mdone">0</b>/5</span><span>Misses <b id="mmiss">0</b></span></div><div class="mgrid"><div class="mcol" id="ml"></div><div class="mcol" id="mr"></div></div><div id="mend"></div>`;
   mset.forEach(([a],n)=>{const b=el("button","m",a);b.id="ml-"+n;b.dataset.k=n;b.onclick=()=>mTap(b,"l");$("ml").appendChild(b)});
   shuffle(mset.map((p,n)=>[p[1],n])).forEach(([r,n])=>{const b=el("button","m",r);b.id="mr-"+n;b.dataset.k=n;b.onclick=()=>mTap(b,"r");$("mr").appendChild(b)});
