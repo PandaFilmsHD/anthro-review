@@ -177,6 +177,57 @@ body{padding-bottom:72px}
 .xrow select,.xmap select,.ta,.ti{font-size:16px}
 .opt,.m,.btn,.chip,.tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media (prefers-reduced-motion: reduce){.progress span{transition:none}.shake{animation:none}}
+/* ===== layout switch ===== */
+.layout{display:inline-flex;align-items:center;gap:2px;margin-top:12px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.8rem}
+.layout span{color:var(--muted);padding:0 8px 0 10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.68rem}
+.layout button{font:inherit;border:none;background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer;transition:background .18s,color .18s}
+.layout button:hover{color:var(--fg)}
+.layout button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.keys{display:none}
+.xmgrid{display:flex;flex-direction:column;gap:12px}.xrows{display:flex;flex-direction:column;gap:8px}
+/* phone forced */
+html.phone .wrap{max-width:480px}
+html.phone .tab{flex-direction:column;gap:3px;font-size:.78rem;padding:8px 10px}
+html.phone .tab svg{width:20px;height:20px}
+html.phone .xrow{grid-template-columns:1fr}
+html.phone .tabs{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+/* computer */
+html.pc .keys{display:inline}
+html.pc .keys kbd{font:inherit;font-size:.8rem;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--card);color:var(--fg)}
+@media (min-width:760px){
+  html.pc body{padding-inline:32px;padding-top:32px}
+  html.pc .wrap{max-width:1100px;gap:18px}
+  html.pc header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+  html.pc header>div:first-child,html.pc header>h1,html.pc header>.sub{flex-basis:100%}
+  html.pc h1{font-size:2.6rem}
+  html.pc .sub{font-size:1.05rem;max-width:70ch}
+  html.pc .topnav{display:contents}
+  html.pc .tabs{position:sticky;top:10px;z-index:20;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px);box-shadow:0 10px 30px -14px rgba(0,0,0,.9)}
+  html.pc .tab{white-space:nowrap}
+  html.pc #chfilter{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none;margin-inline:0;padding-inline:0}
+  html.pc .tabs{mask-image:none;-webkit-mask-image:none}
+  html.pc .tab{flex:1 1 0;justify-content:center}
+  html.pc .card{padding:28px 30px}
+  html.pc .q{font-size:1.6rem}
+  html.pc .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  html.pc .opt{padding:16px 18px;min-height:64px;align-items:center}
+  html.pc .mgrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+  html.pc .mcol{gap:10px}
+  html.pc .m{font-size:1rem;padding:14px 16px;min-height:64px}
+  html.pc .flip{min-height:340px;padding:36px 48px}
+  html.pc .flip .term{font-size:2.6rem}
+  html.pc .flip .back{font-size:1.15rem;max-width:62ch;margin-inline:auto}
+  html.pc .flip+.actions{max-width:520px;margin-inline:auto;width:100%}
+  html.pc .mapwrap{max-width:900px;margin-inline:auto;width:100%}
+  html.pc .ta{min-height:220px}
+  html.pc .xmgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  html.pc .xbank{position:sticky;top:calc(var(--navh,170px) + 12px);max-height:calc(100vh - var(--navh,170px) - 110px);overflow:auto}
+  html.pc .xbank .card{padding:20px 22px}
+  html.pc .xsec.xmcs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  html.pc .xsec.xmcs>.xh{grid-column:1/-1}
+  html.pc .xsec.xmcs>.xmc{align-self:stretch}
+  html.pc .done{padding:40px}
+}
 </style>
 </head>
 <body>
@@ -186,6 +237,7 @@ body{padding-bottom:72px}
   <header>
     <h1>Anthro Exam 3 Review</h1>
     <p class="sub">Three Stones Make a Wall, Parts 3, 4 and 5 (ch. 8 to 16), Digging Deeper 2 and 3, Uncovering Uluburun, and class notes. Start with ★ Study guide: it covers every name, topic, and site on the official guide.</p>
+    <div class="layout" id="layout" role="group" aria-label="Layout"><span>Layout</span><button data-l="auto">Auto</button><button data-l="phone">Phone</button><button data-l="computer">Computer</button></div>
   </header>
   <p class="legend"><b>★ gold stars ★</b> = on the study guide, so it will be on the exam.</p>
   <nav class="topnav" id="topnav" aria-label="Study navigation">
@@ -244,10 +296,10 @@ function chips(){
   CHS.forEach(([k,label])=>{const n=k==="All"?Q.length:Q.filter(q=>q[0]===k).length;const b=el("button","chip",`${label} <span style="opacity:.6">${n}</span>`);b.id="ch-"+k.replace(/\W/g,"");b.setAttribute("aria-pressed",k===CH);b.onclick=()=>{CH=k;try{localStorage.setItem(STORE+"-ch",k)}catch(e){}go()};$("chfilter").appendChild(b)});
 }
 const inCh=x=>CH==="All"||x[0]===CH;
-function go(){chips();tabs();$("hint").textContent=MODES[mode][1];view.innerHTML="";({quiz,cards,match,map:mapMode,time,type,essay,exam})[mode]();
+function go(){chips();tabs();$("hint").innerHTML=MODES[mode][1]+(KEYS[mode]?` <span class="keys">${KEYS[mode]}</span>`:"");view.innerHTML="";({quiz,cards,match,map:mapMode,time,type,essay,exam})[mode]();
   view.classList.remove("enter");void view.offsetWidth;view.classList.add("enter");
   const ac=$("ch-"+CH.replace(/\W/g,""));if(ac&&ac.scrollIntoView)ac.scrollIntoView({block:"nearest",inline:"center",behavior:"instant"});
-  const nav=$("topnav");if(nav&&window.scrollY>nav.offsetTop)window.scrollTo({top:nav.offsetTop-2,behavior:RM?"auto":"smooth"});}
+  const pcl=document.documentElement.classList.contains("pc"),nav=pcl?$("tabs"):$("topnav"),ntop=pcl?$("chfilter").getBoundingClientRect().top+window.scrollY-40:nav.offsetTop-2;if(nav&&window.scrollY>ntop+2)window.scrollTo({top:ntop,behavior:RM?"auto":"smooth"});}
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- QUIZ ---------- */
@@ -476,10 +528,10 @@ function xRender(){
     return `<p class="xnote"><b>Map ${mi+1}: ${esc(M.name)}</b></p><div class="mapwrap">${svg}</div>`+mp.ask.map((s,i)=>`<div class="xmap" id="xp-${mi}-${i}"><b>${esc(s[0])}</b><select id="xps-${mi}-${i}"><option value="">#</option>${mp.msites.map((_,n)=>`<option value="${n}">${n+1}</option>`).join("")}</select></div>`).join("");}).join("");
   view.innerHTML=`
   <div class="xsec"><h2 class="xh">Part 1: Match the person (20)</h2><p class="xnote">Pick the letter of what each person is known for.</p>
-   <section class="card"><ol style="margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px">${X.descs.map((d,i)=>`<li style="list-style:upper-alpha">${esc(d)}</li>`).join("")}</ol></section>
-   ${X.people.map((p,i)=>`<div class="xrow" id="xm-${i}"><b>${i+1}. ${esc(p[1])}</b><select id="xms-${i}"><option value="">Pick a letter</option>${X.descs.map((d,j)=>`<option value="${j}">${L[j]}. ${esc(d)}</option>`).join("")}</select></div>`).join("")}
+   <div class="xmgrid"><div class="xbank"><section class="card"><ol style="margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px">${X.descs.map((d,i)=>`<li style="list-style:upper-alpha">${esc(d)}</li>`).join("")}</ol></section></div>
+   <div class="xrows">${X.people.map((p,i)=>`<div class="xrow" id="xm-${i}"><b>${i+1}. ${esc(p[1])}</b><select id="xms-${i}"><option value="">Pick a letter</option>${X.descs.map((d,j)=>`<option value="${j}">${L[j]}. ${esc(d)}</option>`).join("")}</select></div>`).join("")}</div></div>
   </div>
-  <div class="xsec"><h2 class="xh">Part 2: Multiple choice (20)</h2>
+  <div class="xsec xmcs"><h2 class="xh">Part 2: Multiple choice (20)</h2>
    ${X.mc.map((m,i)=>`<div class="xmc" id="xq-${i}"><p>${i+1}. ${esc(m.q[1])}</p>${m.opts.map((o,j)=>`<label><input type="radio" name="xq${i}" value="${j}"><span>${esc(o)}</span></label>`).join("")}<div class="xfb"></div></div>`).join("")}
   </div>
   <div class="xsec"><h2 class="xh">Part 3: Short answer (3)</h2><p class="xnote">What is it and why does it matter? 2 to 4 sentences.</p>
@@ -537,6 +589,27 @@ let starBusy=false;
 const starObs=new MutationObserver(()=>{if(starBusy)return;starBusy=true;try{starify(view)}finally{starObs.takeRecords();starBusy=false}});
 starObs.observe(view,{childList:true,subtree:true,characterData:true});
 
+/* ---------- layout + keys ---------- */
+const KEYS={quiz:"Keys: <kbd>1</kbd> to <kbd>4</kbd> or <kbd>A</kbd> to <kbd>D</kbd> to answer, <kbd>Enter</kbd> for next.",cards:"Keys: <kbd>Space</kbd> flip, <kbd>&larr;</kbd> again, <kbd>&rarr;</kbd> got it."};
+let LAY="auto";try{const l=localStorage.getItem(STORE+"-layout");if(["auto","phone","computer"].includes(l))LAY=l}catch(e){}
+const mqPC=window.matchMedia?matchMedia("(min-width:960px)"):{matches:false};
+function setNavH(){const pc=document.documentElement.classList.contains("pc"),n=pc?$("tabs"):$("topnav");if(n)document.documentElement.style.setProperty("--navh",(n.offsetHeight+(pc?10:0))+"px")}
+function applyLay(){const pc=LAY==="computer"||(LAY==="auto"&&mqPC.matches);const r=document.documentElement;r.classList.toggle("pc",pc);r.classList.toggle("phone",LAY==="phone");
+  document.querySelectorAll("#layout button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===LAY));requestAnimationFrame(setNavH)}
+document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{LAY=b.dataset.l;try{localStorage.setItem(STORE+"-layout",LAY)}catch(e){}applyLay()});
+if(mqPC.addEventListener)mqPC.addEventListener("change",applyLay);
+window.addEventListener("resize",setNavH);
+applyLay();
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const t=e.target,tag=t&&t.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable))return;
+  if(tag==="BUTTON"&&(e.key==="Enter"||e.key===" "))return;
+  const k=e.key.toLowerCase(),click=id=>{const b=$(id);if(b&&!b.disabled&&!b.closest("[hidden]")){b.click();return true}return false};
+  if(mode==="quiz"){const n="1234".indexOf(k)>=0?"1234".indexOf(k):"abcd".indexOf(k);
+    if(n>=0&&k.length===1){if(click("opt-"+n))e.preventDefault()}
+    else if(k==="enter"||k==="arrowright"){if(click("next"))e.preventDefault()}}
+  else if(mode==="cards"){if(k===" "||k==="f"){if(click("flip"))e.preventDefault()}else if(k==="arrowleft"){click("again")}else if(k==="arrowright"){click("got")}}
+});
 /* ---------- nav polish ---------- */
 (function(){const nav=$("topnav"),tt=$("totop");
   const onScroll=()=>{const st=window.scrollY;if(nav)nav.classList.toggle("stuck",nav.getBoundingClientRect().top<=1&&st>10);if(tt)tt.classList.toggle("show",st>700)};
@@ -544,7 +617,7 @@ starObs.observe(view,{childList:true,subtree:true,characterData:true});
   if(tt)tt.onclick=()=>window.scrollTo({top:0,behavior:RM?"auto":"smooth"});
 })();
 
-go();
+go();setNavH();
 </script>
 </body>
 </html>
