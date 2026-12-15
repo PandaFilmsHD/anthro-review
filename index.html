@@ -413,15 +413,12 @@ const VIMG={
 const vsvg=(n,c)=>VIMG[n]?`<svg class="vimg ${c||""}" viewBox="0 0 120 120" aria-hidden="true">${VIMG[n]}</svg>`:"";
 
 const MODES={
-  quiz:["Quiz","All multiple choice, like the final. Pick a set: everything, who's this, map dots, or regular questions."],
+  quiz:["Quiz","Everything is multiple choice, just like the final. Pick a set: who's this, map dots, sites, dates, or regular questions."],
   who:["Who's this?","A one-sentence description, pick the name. Same style as the final."],
-  cards:["Cards","Tap the card to flip. Still learning brings it back later."],
-  sites:["Sites","Say what happened there out loud, flip, then Know it or Don't know. Missed ones come back a few cards later. Phone: swipe right = know, left = don't know."],
-  match:["Match",""],
-  time:["Timeline","Tap the oldest one first, then the next, and so on."],
-  map:["Map","Name it = the exam style: a dot on the map, pick what's there."],
+  sites:["Sites","A site on the map: pick what happened there. Tap Read the slides to study first."],
+  map:["Map","A dot on the map, pick what's there. Learn the spots first if they're new."],
   weak:["Weak spots","Everything you've missed and haven't mastered yet, in one mixed round."],
-  exam:["Practice final","All multiple choice like the real final: Who's this, map dots, and regular questions, plus extra credit. Hit Submit at the bottom."]
+  exam:["Practice final","All multiple choice like the real final: who's this, map dots, sites, dates and regular questions, plus extra credit. Hit Submit at the bottom."]
 };
 let mode="quiz",CH="All";
 try{const c=localStorage.getItem(STORE+"-ch");if(c&&CHS.some(x=>x[0]===c))CH=c}catch(e){}
@@ -473,7 +470,7 @@ const pic=(n,c)=>VIMG[n]?vsvg(n,c):pimg(n,c);
 /* ---------- QUIZ ---------- */
 let section="All",deck=[],qi=0,right=0,answered=0,missed=[],qkeys=[];
 const qk=q=>q._k||"q:"+q[1];let qsrc="quiz";
-let qset="all";try{const v=localStorage.getItem(STORE+"-qset");if(["all","who","map","reg"].includes(v))qset=v}catch(e){}
+let qset="all";try{const v=localStorage.getItem(STORE+"-qset");if(["all","who","map","sites","dates","reg"].includes(v))qset=v}catch(e){}
 let CORE=null;
 function coreSet(){if(CORE)return CORE;const CAN={"Cline":"Eric Cline","Pulak":"Cemal Pulak","George Fletcher Bass":"George Bass","Bass":"George Bass","Schliemann":"Heinrich Schliemann","Finkelstein":"Israel Finkelstein","Burckhardt":"Johann Burckhardt","Reinhard":"Johann Reinhard","Matthiae":"Paolo Matthiae","Pliny":"Pliny the Elder","Chandler":"Richard Chandler","Dörpfeld":"Wilhelm Dörpfeld","Libby":"Willard Libby","Yadin":"Yigal Yadin","balk":"balks","C-14":"C14","radiocarbon":"C14","Nabatean":"Nabateans","Olympics":"Olympic Games","Olympic":"Olympic Games","Canaanite":"Canaanites","Essene":"Essenes","Juanita":"Nevado Ampato","Ampato":"Mt. Ampato"};
   const res=GK.map(k=>[CAN[k]||k,new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")]);const cnt={},out=new Set();
@@ -484,16 +481,22 @@ const WHOQ=WHO.map(([c,n,d])=>{const grp=LOOKALIKE.find(g=>g.includes(n))||[];le
   const it=[c,"Who's this? "+d,n,shuffle(pool.slice(0,5)).slice(0,3),d];it._k="w:"+n;it._who=1;return it});
 const MAPQ=[];Object.entries(MAPS).forEach(([rk,M])=>M.sites.forEach(st=>{const others=M.sites.filter(x=>x[0]!==st[0]).map(x=>x[0]);if(others.length<3)return;
   const it=[st[3],`What's at the red dot? (${M.name})`,st[0],shuffle(others).slice(0,3),SFACT[st[0]]||""];it._k="mq:"+st[0];it._map=[rk,st[0]];MAPQ.push(it)}));
-const ALLQ=[...Q,...WHOQ,...MAPQ];
-function qPool(){return qset==="who"?WHOQ:qset==="map"?MAPQ:qset==="reg"?Q:ALLQ}
+const SITEQ=[];SDECK.forEach(x=>{const [g,name,tag,mk,sn]=x;const hook=SHOOK[name];if(!hook)return;
+  const same=SDECK.filter(y=>y[1]!==name&&SHOOK[y[1]]);const pick=[...shuffle(same.filter(y=>y[0]===g)),...shuffle(same.filter(y=>y[0]!==g))].slice(0,3);
+  const a=[tag,`What happened at <b>${name}</b>?`,hook,pick.map(y=>SHOOK[y[1]]),(SFACT[sn]||"")];a._k="sq:"+name;if(MAPS[mk]&&MAPS[mk].sites.some(z=>z[0]===sn))a._map=[mk,sn];SITEQ.push(a);
+  const b=[tag,"Which site? "+hook,name,pick.map(y=>y[1]),(SFACT[sn]||"")];b._k="sr:"+name;SITEQ.push(b)});
+const DATEQ=[];[...LIVED,...FOUND].forEach(([c,ev,d],i,all)=>{const others=[...new Set(all.map(x=>x[2]).filter(x=>x!==d))];if(others.length<3)return;
+  const it=[c,`When? <b>${ev}</b>`,d,shuffle(others).slice(0,3),""];it._k="dq:"+ev;DATEQ.push(it)});
+const ALLQ=[...Q,...WHOQ,...MAPQ,...SITEQ,...DATEQ];
+function qPool(){return qset==="who"?WHOQ:qset==="map"?MAPQ:qset==="sites"?SITEQ:qset==="dates"?DATEQ:qset==="reg"?Q:ALLQ}
 function runDeck(all,src){qsrc=src;section=CH;qkeys=all.map(qk);deck=prior(all,qk);
   const left=deck.filter(q=>plev(qk(q))<2);deck=spread(left.length?left:deck);qi=0;right=0;answered=0;missed=[];quizShell();qShow()}
 function quiz(){let all=qPool().filter(inCh);if(!all.length)all=qPool();runDeck(all,"quiz")}
 function whoMode(){let all=WHOQ.filter(inCh);if(!all.length)all=WHOQ;runDeck(all,"who")}
 function quizShell(){setTimeout(qWire,0);
-  view.innerHTML=`${qsrc==="quiz"?`<div class="mkinds">${[["all","Everything",ALLQ],["who","Who's this?",WHOQ],["map","Map dots",MAPQ],["reg","Questions",Q]].map(([k,l,a])=>`<button class="chip" data-qs="${k}" aria-pressed="${qset===k}">${l} · ${a.filter(inCh).length||a.length}</button>`).join("")}</div>`:""}${mastHTML("qmast")}<div class="bar"><span id="pos"></span><span>This round <b id="score">0/0</b></span></div><div class="progress"><span id="prog"></span></div><div id="stage"></div>`;
+  view.innerHTML=`${qsrc==="sites"?`<div class="sdmode"><button class="chip" aria-pressed="true">✅ Quiz</button><button class="chip" id="sdslb" aria-pressed="false">📖 Read the slides</button></div>`:""}${qsrc==="quiz"?`<div class="mkinds">${[["all","Everything",ALLQ],["who","Who's this?",WHOQ],["map","Map dots",MAPQ],["sites","Sites",SITEQ],["dates","Dates",DATEQ],["reg","Questions",Q]].map(([k,l,a])=>`<button class="chip" data-qs="${k}" aria-pressed="${qset===k}">${l} · ${a.filter(inCh).length||a.length}</button>`).join("")}</div>`:""}${mastHTML("qmast")}<div class="bar"><span id="pos"></span><span>This round <b id="score">0/0</b></span></div><div class="progress"><span id="prog"></span></div><div id="stage"></div>`;
 }
-function qWire(){view.querySelectorAll("[data-qs]").forEach(b=>b.onclick=()=>{qset=b.dataset.qs;try{localStorage.setItem(STORE+"-qset",qset)}catch(e){}quiz()})}
+function qWire(){if(qsrc==="sites"&&$("sdslb"))$("sdslb").onclick=()=>{sdfc=false;sitesDeck()};view.querySelectorAll("[data-qs]").forEach(b=>b.onclick=()=>{qset=b.dataset.qs;try{localStorage.setItem(STORE+"-qset",qset)}catch(e){}quiz()})}
 function qStats(){mastDraw("qmast",qkeys);$("score").textContent=`${right}/${answered}`;$("pos").textContent=qi<deck.length?`Question ${qi+1} of ${deck.length}`:"Done";$("prog").style.width=(Math.min(qi,deck.length)/deck.length*100)+"%"}
 function qShow(){
   qStats();
@@ -524,7 +527,7 @@ function qFinish(){
   $("stage").innerHTML=`<section class="card done"><div class="tag">${section}</div><div class="big">${pct}%</div><p style="margin:0">mastered · ${c[2]} of ${qkeys.length}. This round: ${right}/${answered}.</p>
   ${missed.length?`<div class="missed"><strong>Review these</strong>${[...new Set(missed)].map(m=>`<div>${m._map?"Map dot: "+m[2]:m[1]}<br><span>${m[2]}</span></div>`).join("")}</div>`:""}
   <div class="actions" style="width:100%"><button class="btn" id="again">${c[2]<qkeys.length?"Keep going":"Go again"}</button></div></section>`;
-  $("again").onclick=qsrc==="weak"?weak:qsrc==="who"?whoMode:quiz;
+  $("again").onclick=qsrc==="weak"?weak:qsrc==="who"?whoMode:qsrc==="sites"?sitesMC:quiz;
 }
 
 /* ---------- VIDEOS ---------- */
@@ -660,10 +663,10 @@ function tyShow(){
 }
 
 /* ---------- MAP ---------- */
-let mreg=null,mtarget=null,mscore=[0,0],mlabels=false,mseen=new Set(),mmode="learn",mopts=[],mli=0,mland=true;
+let mreg=null,mtarget=null,mscore=[0,0],mlabels=false,mseen=new Set(),mmode="name",mopts=[],mli=0,mland=true;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inChS=s=>CH==="All"||s[3]===CH;
-const MMODES=[["learn","Learn the spots"],["name","Name it"],["find","Find it"],["blank","Exam ready"]];
+const MMODES=[["name","Multiple choice"],["learn","Learn the spots"]];
 /* ---------- SITES slide deck ---------- */
 let sdi=0,sdg="All",sdfc=true,sdshow=false,sdq=null,sdp=0,sdh=[],sdlt=null;
 const SDGROUPS=["All",...[...new Set(SDECK.map(s=>s[0]))]];
@@ -684,9 +687,10 @@ function sdCard(it,hide){const [g,name,tag,mk,sn,head,bul,ppl]=it;const M=MAPS[m
   const map=M?`<div class="mapwrap sdmap">${mapBase(M,true)}${pin}</svg></div>`:"";
   return `<h2 class="sdname">${esc(name)}</h2>${map}${hide?`<p class="sdsay">Say out loud: what happened here, and who's tied to it?</p><button class="btn sdflip" id="sdflip">Flip <span class="kb">Space</span></button>`:""}<div class="sdback"${hide?" hidden":""}><p class="sdhead">${esc((typeof SHOOK!=="undefined"&&SHOOK[name])||head)}</p><p class="sdwhere">📍 ${esc((SFACT[sn]||"").split(";")[0])}</p>
   <ul class="sdlist">${bul.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>${ppl?`<p class="sdppl"><b>People:</b> ${esc(ppl)}</p>`:""}</div>`}
-function sitesDeck(anim){
+function sitesMC(){let all=SITEQ.filter(inCh);if(!all.length)all=SITEQ;runDeck(all,"sites")}
+function sitesDeck(anim){if(sdfc){sitesMC();return}
   const L=sdList();if(!sdq||sdq.some(i=>i>=L.length))sdReset();
-  const top=`<div class="sdmode"><button class="chip" id="sdfcb" aria-pressed="${sdfc}">🃏 Flashcards</button><button class="chip" id="sdslb" aria-pressed="${!sdfc}">📖 Slides</button></div><div class="sdgroups">${SDGROUPS.map(x=>`<button class="chip" aria-pressed="${x===sdg}" data-g="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+  const top=`<div class="sdmode"><button class="chip" id="sdfcb" aria-pressed="${sdfc}">✅ Quiz</button><button class="chip" id="sdslb" aria-pressed="${!sdfc}">📖 Read the slides</button></div><div class="sdgroups">${SDGROUPS.map(x=>`<button class="chip" aria-pressed="${x===sdg}" data-g="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
   let body;
   if(sdfc){const kn=sdh.filter(h=>h.ins<0).length,ag=sdh.filter(h=>h.ins>=0).length;
     if(sdp>=sdq.length){const miss=new Set(sdh.filter(h=>h.ins>=0).map(h=>L[sdq[h.p]]?L[sdq[h.p]][1]:"").filter(Boolean));
@@ -703,7 +707,7 @@ function sitesDeck(anim){
     body=`<section class="card sdcard" id="sdcard"><div class="tagrow"><span class="tag">${esc(L[sdi][2])}</span><span class="sdn">${sdi+1} / ${L.length}</span></div>${sdCard(L[sdi],false)}
     <div class="actions"><button class="btn ghost" id="sdprev">‹ Back</button><button class="btn" id="sdnext">Next ›</button></div><div class="sdbar"><i style="width:${(sdi+1)/L.length*100}%"></i></div></section>`;
     view.innerHTML=top+body;$("sdprev").onclick=()=>{sdi--;sitesDeck("sdinb")};$("sdnext").onclick=()=>{sdi++;sitesDeck("sdin")};}
-  $("sdfcb").onclick=()=>{sdfc=true;sitesDeck()};$("sdslb").onclick=()=>{sdfc=false;sitesDeck()};
+  $("sdfcb").onclick=()=>{sdfc=true;sitesMC()};$("sdslb").onclick=()=>{sdfc=false;sitesDeck()};
   view.querySelectorAll(".sdgroups .chip").forEach(b=>b.onclick=()=>{sdg=b.dataset.g;sdi=0;sdReset();sitesDeck()});
   const c=$("sdcard");if(anim&&c)c.classList.add(anim);
   if(c&&sdfc&&c.querySelector(".sdmap"))c.querySelector(".sdmap").onclick=sdFlip;
@@ -831,12 +835,12 @@ let X=null;
 function pickN(arr,n){return shuffle(arr).slice(0,n)}
 function exam(){
   const pool=a=>{const f=a.filter(inCh);return f.length>=4?f:a};
-  const who=pickN(pool(WHOQ),15),mp=pickN(pool(MAPQ),8),reg=pickN(pool(Q.filter(q=>q[0]!=="Extra credit")),25),ec=pickN(Q.filter(q=>q[0]==="Extra credit"),2);
+  const who=pickN(pool(WHOQ),15),mp=pickN(pool(MAPQ),8),reg=pickN(pool(Q.filter(q=>q[0]!=="Extra credit")),20),sq=pickN(pool(SITEQ),6),dq=pickN(pool(DATEQ),4),ec=pickN(Q.filter(q=>q[0]==="Extra credit"),2);
   const mk=q=>({q,opts:shuffle([q[2],...q[3]])});
-  X={parts:[["Part 1: Who's this?",who.map(mk)],["Part 2: Maps. What's at the red dot?",mp.map(mk)],["Part 3: Multiple choice",reg.map(mk)],["Extra credit",ec.map(mk)]],done:false};
+  X={parts:[["Part 1: Who's this?",who.map(mk)],["Part 2: Maps. What's at the red dot?",mp.map(mk)],["Part 3: Sites. What happened where?",sq.map(mk)],["Part 4: Dates",dq.map(mk)],["Part 5: Multiple choice",reg.map(mk)],["Extra credit",ec.map(mk)]],done:false};
   let n=0;
   view.innerHTML=`<section class="card"><h2 class="q" style="margin:0">Practice final</h2><p class="xnote" style="margin:6px 0 0">${X.parts.reduce((a,p)=>a+p[1].length,0)} questions, all multiple choice. Answer everything, then Submit at the bottom. New exam shuffles a fresh set.</p></section>
-  ${X.parts.map(([h,list],pi)=>`<div class="xsec xmcs"><h2 class="xh">${h} (${list.length})</h2>${list.map((m,i)=>{n++;return `<div class="xmc" id="xq-${pi}-${i}"><p>${n}. ${esc(m.q._who?m.q[1].replace(/^Who's this\? /,""):m.q[1])}${m.q._who?' <span class="xnote">Who is this?</span>':""}</p>${m.q._map?qMap(m.q._map):""}${m.opts.map((o,j)=>`<label><input type="radio" name="xq${pi}-${i}" value="${j}"><span>${esc(o)}</span></label>`).join("")}<div class="xfb"></div></div>`}).join("")}</div>`).join("")}
+  ${X.parts.map(([h,list],pi)=>`<div class="xsec xmcs"><h2 class="xh">${h} (${list.length})</h2>${list.map((m,i)=>{n++;return `<div class="xmc" id="xq-${pi}-${i}"><p>${n}. ${m.q._who?esc(m.q[1].replace(/^Who's this\? /,"")):m.q[1]}${m.q._who?' <span class="xnote">Who is this?</span>':""}</p>${m.q._map?qMap(m.q._map):""}${m.opts.map((o,j)=>`<label><input type="radio" name="xq${pi}-${i}" value="${j}"><span>${esc(o)}</span></label>`).join("")}<div class="xfb"></div></div>`}).join("")}</div>`).join("")}
   <div class="xscore"><div class="actions"><button class="btn" id="xsub">Submit exam</button><button class="btn ghost" id="xnew">New exam</button></div><div id="xres"></div></div>`;
   $("xsub").onclick=xGrade;$("xnew").onclick=()=>{exam();window.scrollTo({top:0,behavior:"instant"})};
 }
@@ -868,7 +872,7 @@ const starObs=new MutationObserver(()=>{if(starBusy)return;starBusy=true;try{sta
 starObs.observe(view,{childList:true,subtree:true,characterData:true});
 
 /* ---------- layout + keys ---------- */
-const KEYS={who:"Keys: <kbd>1</kbd> to <kbd>4</kbd> or <kbd>A</kbd> to <kbd>D</kbd> to answer, <kbd>Enter</kbd> for next.",sites:"Keys: <kbd>Space</kbd> flip · <kbd>D</kbd>/<kbd>→</kbd> know it · <kbd>A</kbd>/<kbd>←</kbd> don't know · double <kbd>←</kbd> back.",quiz:"Keys: <kbd>1</kbd> to <kbd>4</kbd> or <kbd>A</kbd> to <kbd>D</kbd> to answer, <kbd>Enter</kbd> for next.",cards:"Keys: <kbd>Space</kbd> flip, <kbd>&larr;</kbd> again, <kbd>&rarr;</kbd> got it."};
+const KEYS={who:"Keys: <kbd>1</kbd> to <kbd>4</kbd> or <kbd>A</kbd> to <kbd>D</kbd> to answer, <kbd>Enter</kbd> for next.",sites:"Keys: <kbd>1</kbd> to <kbd>4</kbd> or <kbd>A</kbd> to <kbd>D</kbd> to answer, <kbd>Enter</kbd> for next. Slides: <kbd>←</kbd> <kbd>→</kbd>.",quiz:"Keys: <kbd>1</kbd> to <kbd>4</kbd> or <kbd>A</kbd> to <kbd>D</kbd> to answer, <kbd>Enter</kbd> for next.",cards:"Keys: <kbd>Space</kbd> flip, <kbd>&larr;</kbd> again, <kbd>&rarr;</kbd> got it."};
 let LAY="auto";try{const l=localStorage.getItem(STORE+"-layout");if(["auto","phone","computer"].includes(l))LAY=l}catch(e){}
 const mqPC=window.matchMedia?matchMedia("(min-width:960px)"):{matches:false};
 function setNavH(){const pc=document.documentElement.classList.contains("pc"),n=pc?$("tabs"):$("topnav");if(n)document.documentElement.style.setProperty("--navh",(n.offsetHeight+(pc?10:0))+"px")}
@@ -883,7 +887,7 @@ document.addEventListener("keydown",e=>{
   const t=e.target,tag=t&&t.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable))return;
   if(tag==="BUTTON"&&(e.key==="Enter"||e.key===" "))return;
   const k=e.key.toLowerCase(),click=id=>{const b=$(id);if(b&&!b.disabled&&!b.closest("[hidden]")){b.click();return true}return false};
-  if(mode==="quiz"||mode==="weak"||mode==="who"){const n="1234".indexOf(k)>=0?"1234".indexOf(k):"abcd".indexOf(k);
+  if(mode==="quiz"||mode==="weak"||mode==="who"||(mode==="sites"&&sdfc)){const n="1234".indexOf(k)>=0?"1234".indexOf(k):"abcd".indexOf(k);
     if(n>=0&&k.length===1){if(click("opt-"+n))e.preventDefault()}
     else if(k==="enter"||k==="arrowright"){if(click("next"))e.preventDefault()}}
   else if(mode==="sites"){if(sdKey(k))e.preventDefault()}
