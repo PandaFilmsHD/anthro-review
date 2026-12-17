@@ -488,7 +488,7 @@ const SITEQ=[];SDECK.forEach(x=>{const [g,name,tag,mk,sn]=x;const hook=SHOOK[nam
   const same=SDECK.filter(y=>y[1]!==name&&SHOOK[y[1]]);const pick=[...shuffle(same.filter(y=>y[0]===g)),...shuffle(same.filter(y=>y[0]!==g))].slice(0,3);
   const a=[tag,`What happened at <b>${name}</b>?`,hook,pick.map(y=>SHOOK[y[1]]),(SFACT[sn]||"")];a._k="sq:"+name;if(MAPS[mk]&&MAPS[mk].sites.some(z=>z[0]===sn))a._map=[mk,sn];SITEQ.push(a);
   const b=[tag,"Which site? "+hook,name,pick.map(y=>y[1]),(SFACT[sn]||"")];b._k="sr:"+name;SITEQ.push(b)});
-const DATEQ=[];[...LIVED,...FOUND].forEach(([c,ev,d],i,all)=>{const others=[...new Set(all.map(x=>x[2]).filter(x=>x!==d))];if(others.length<3)return;
+const DATEQ=[];const dnorm=d=>d.replace(/\s*CE$/,"").trim();[...LIVED,...FOUND].forEach(([c,ev,d0],i,all)=>{const d=dnorm(d0);const others=[...new Set(all.map(x=>dnorm(x[2])).filter(x=>x!==d&&x.replace(/\D/g,"")!==d.replace(/\D/g,"")))];if(others.length<3)return;
   const it=[c,`When? <b>${ev}</b>`,d,shuffle(others).slice(0,3),""];it._k="dq:"+ev;DATEQ.push(it)});
 const ALLQ=[...Q,...WHOQ,...MAPQ,...SITEQ,...DATEQ];
 function qPool(){return qset==="who"?WHOQ:qset==="map"?MAPQ:qset==="sites"?SITEQ:qset==="dates"?DATEQ:qset==="reg"?Q:ALLQ}
